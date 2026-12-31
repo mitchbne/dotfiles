@@ -153,23 +153,10 @@ else
   gh repo clone mitchbne/amp-skills-private "$AMP_SKILLS_DIR" 2>/dev/null
 fi
 if [ -d "$AMP_SKILLS_DIR" ]; then
-  mkdir -p ~/.config/amp ~/.config/agents
+  mkdir -p ~/.config/amp
   ln -sf "$AMP_SKILLS_DIR/AGENTS.md" ~/.config/amp/AGENTS.md
   ln -sf "$AMP_SKILLS_DIR/settings.json" ~/.config/amp/settings.json
-
-  # Replace directory symlink with a real directory if needed
-  [ -L ~/.config/agents/skills ] && rm ~/.config/agents/skills
-  mkdir -p ~/.config/agents/skills
-
-  # Mirror private skills so deleted or renamed skills do not remain active locally.
-  find ~/.config/agents/skills -mindepth 1 -maxdepth 1 -exec rm -rf {} +
-  for skill_dir in "$AMP_SKILLS_DIR/skills"/*/; do
-    [ -d "$skill_dir" ] || continue
-    skill_target="$HOME/.config/agents/skills/$(basename "$skill_dir")"
-    cp -R "$skill_dir" "$skill_target"
-  done
-
-  echo "  ✓ Amp skills, AGENTS.md, settings"
+  echo "  ✓ Amp AGENTS.md and settings"
 else
   echo "  ⚠️  Amp skills repo not accessible — set up manually"
 fi
@@ -210,22 +197,6 @@ elif echo "$skills_update_out" | grep -qiE "updated|installed|added|removed"; th
 else
   echo "  ✓ npx skills up to date"
 fi
-
-# Mirror both agent skill stores into ~/.claude/skills so Claude Code sees them.
-# npx store (~/.agents/skills) wins name collisions to match Amp's active set.
-echo "🔗 Syncing Claude Code skills..."
-find ~/.claude/skills -maxdepth 1 -mindepth 1 -type l -delete 2>/dev/null
-mkdir -p ~/.claude/skills
-for store in .agents/skills .config/agents/skills; do
-  for skill_dir in "$HOME/$store"/*/; do
-    [ -d "$skill_dir" ] || continue          # skips broken/non-dir entries
-    name="$(basename "$skill_dir")"
-    target="$HOME/.claude/skills/$name"
-    [ -e "$target" ] || [ -L "$target" ] && continue   # first store wins collisions
-    ln -s "../../$store/$name" "$target"
-  done
-done
-echo "  ✓ Claude Code skills ($(find ~/.claude/skills -maxdepth 1 -mindepth 1 -type l | wc -l | tr -d ' ') linked)"
 
 # LaunchAgents (the self-plist is handled by the on_exit trap)
 SELF_PLIST="com.mitchbne.dotfiles-install.plist"
